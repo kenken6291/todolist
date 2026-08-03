@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>音声＊画像入力TODOリスト</title>
+    <title>音声、画像読込でTODOリスト</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         .tab-content { display: none; }
@@ -18,7 +18,7 @@
 <body class="bg-gray-100 font-sans min-h-screen flex flex-col">
 
     <header class="bg-indigo-900 text-white p-4 flex justify-between items-center shadow-md">
-        <h1 class="text-xl font-bold tracking-wider">音声＊画像入力TODOリスト</h1>
+        <h1 class="text-xl font-bold tracking-wider">音声、画像読込でTODOリスト</h1>
         <div class="flex gap-2">
             <button onclick="showInstructions()" class="bg-indigo-700 hover:bg-indigo-600 px-3 py-1.5 rounded text-sm font-medium transition">使い方</button>
             <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded text-sm font-medium transition">ログアウト</button>
@@ -55,6 +55,9 @@
                 
                 <div class="text-center text-sm pt-2">
                     <button id="auth-toggle-link" onclick="toggleAuthMode()" class="text-indigo-600 hover:underline">新規会員登録はこちら</button>
+                </div>
+                <div id="forgot-password-link" class="text-center text-sm">
+                    <button onclick="requestPasswordReset()" class="text-gray-500 hover:underline">パスワードをお忘れの方はこちら</button>
                 </div>
             </div>
         </div>
@@ -138,7 +141,7 @@
     </main>
 
     <footer class="bg-gray-800 text-gray-400 text-xs text-center py-3 mt-auto border-t border-gray-700">
-        &copy; 2026 コミュニティアプリ開発チーム
+        &copy; 2026 音声、画像読込でTODOリスト 開発チーム
     </footer>
 
     <script>
@@ -216,8 +219,22 @@
             document.getElementById("auth-toggle-link").innerText = authMode === "login" ? "新規会員登録はこちら" : "既にアカウントをお持ちの方はこちら";
             document.getElementById("auth-password").type = "password";
             document.getElementById("password-toggle-btn").innerText = "表示";
-            if (authMode === "register") { document.getElementById("nickname-group").classList.remove("hidden"); document.getElementById("password-group").classList.add("hidden"); }
-            else { document.getElementById("nickname-group").classList.add("hidden"); document.getElementById("password-group").classList.remove("hidden"); }
+            if (authMode === "register") { document.getElementById("nickname-group").classList.remove("hidden"); document.getElementById("password-group").classList.add("hidden"); document.getElementById("forgot-password-link").classList.add("hidden"); }
+            else { document.getElementById("nickname-group").classList.add("hidden"); document.getElementById("password-group").classList.remove("hidden"); document.getElementById("forgot-password-link").classList.remove("hidden"); }
+        }
+
+        async function requestPasswordReset() {
+            let email = document.getElementById("auth-email").value.trim();
+            email = prompt("登録済みのメールアドレスを入力してください。\n仮パスワードを再発行し、メールでお送りします。", email || "");
+            if (email === null) return;
+            email = email.trim();
+            if (!email) return alert("メールアドレスを入力してください。");
+            try {
+                const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "resetPassword", email: email }) });
+                const data = await res.json();
+                alert(data.message);
+                if (data.success) { document.getElementById("auth-email").value = email; document.getElementById("auth-password").value = ""; }
+            } catch (e) { alert("通信エラー"); }
         }
         async function submitAuth() {
             const email = document.getElementById("auth-email").value.trim();
