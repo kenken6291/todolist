@@ -252,19 +252,31 @@
                 else { currentUser = data.user; localStorage.setItem("community_user", JSON.stringify(currentUser)); showApp(); }
             } catch (err) { alert("通信エラー"); }
         }
+        let firstLoginLocked = false;
+
         function showApp() {
             document.getElementById("auth-section").classList.add("hidden");
             document.getElementById("app-section").classList.remove("hidden");
             document.getElementById("user-display-name").innerText = currentUser.nickname;
-            loadTodos(); loadEvents();
+            firstLoginLocked = (currentUser.isFirstLogin === true || currentUser.isFirstLogin === "TRUE");
+            if (firstLoginLocked) {
+                switchTab('settings');
+                alert("仮パスワードでログインしています。\n続けるには新しいパスワードを設定してください。");
+            } else {
+                loadTodos(); loadEvents();
+            }
         }
-        function handleLogout() { localStorage.removeItem("community_user"); currentUser = null; document.getElementById("app-section").classList.add("hidden"); document.getElementById("auth-section").classList.remove("hidden"); }
+        function handleLogout() { localStorage.removeItem("community_user"); currentUser = null; firstLoginLocked = false; document.getElementById("app-section").classList.add("hidden"); document.getElementById("auth-section").classList.remove("hidden"); }
 
         function switchTab(tab) {
+            if (firstLoginLocked && tab !== 'settings') return;
             document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
             document.getElementById("tab-" + tab).classList.add("active");
             ['todo', 'event', 'settings'].forEach(t => {
-                document.getElementById(`tab-btn-${t}`).className = t === tab ? "flex-1 py-2 text-center text-sm font-medium rounded-md transition bg-white text-gray-800 shadow" : "flex-1 py-2 text-center text-sm font-medium rounded-md transition text-gray-600 hover:text-gray-800";
+                let cls = t === tab ? "flex-1 py-2 text-center text-sm font-medium rounded-md transition bg-white text-gray-800 shadow" : "flex-1 py-2 text-center text-sm font-medium rounded-md transition text-gray-600 hover:text-gray-800";
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (firstLoginLocked && t !== 'settings') { cls += " opacity-40 cursor-not-allowed"; btn.disabled = true; } else { btn.disabled = false; }
+                btn.className = cls;
             });
         }
 
@@ -357,7 +369,17 @@
             try {
                 const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "changePassword", email: currentUser.email, newPassword: p1 }) });
                 const data = await res.json();
-                if (data.success) { alert("🔑 パスワードを変更しました。"); document.getElementById("new-password-input").value = ""; document.getElementById("new-password-confirm").value = ""; switchTab('todo'); }
+                if (data.success) {
+                    alert("🔑 パスワードを変更しました。");
+                    document.getElementById("new-password-input").value = "";
+                    document.getElementById("new-password-confirm").value = "";
+                    const wasLocked = firstLoginLocked;
+                    currentUser.isFirstLogin = false;
+                    localStorage.setItem("community_user", JSON.stringify(currentUser));
+                    firstLoginLocked = false;
+                    switchTab('todo');
+                    if (wasLocked) { loadTodos(); loadEvents(); }
+                }
             } catch (e) { alert("通信エラー"); }
         }
 
