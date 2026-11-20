@@ -122,6 +122,21 @@
             </div>
 
             <div id="tab-settings" class="tab-content space-y-6">
+                <div class="bg-white p-5 rounded-lg shadow space-y-3">
+                    <h3 class="font-bold text-gray-800 border-b pb-2">🤖 AIモデル（Gemini）</h3>
+                    <p class="text-xs text-gray-500">音声の要約・画像からのタスク抽出に使うモデルを選べます。</p>
+                    <div id="model-options" class="divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden"></div>
+                    <p class="text-xs text-gray-500">選んだモデルが使えない時は、汎用の最新モデルに自動で切り替わります</p>
+                    <p id="model-last-used" class="text-xs text-indigo-600 hidden"></p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow space-y-2">
+                    <h3 class="font-bold text-gray-800 border-b pb-2">ℹ️ バージョン情報</h3>
+                    <table class="w-full text-sm">
+                        <tr><td class="py-1 text-gray-500 w-32">アプリ</td><td id="ver-app" class="py-1 font-medium text-gray-800">-</td></tr>
+                        <tr><td class="py-1 text-gray-500">サーバー（GAS）</td><td id="ver-gas" class="py-1 font-medium text-gray-800">確認中...</td></tr>
+                        <tr><td class="py-1 text-gray-500">AIモデル</td><td id="ver-model" class="py-1 font-medium text-gray-800">-</td></tr>
+                    </table>
+                </div>
                 <div class="bg-white p-5 rounded-lg shadow space-y-4">
                     <h3 class="font-bold text-gray-800 border-b pb-2">🔒 パスワードを変更する</h3>
                     <div class="space-y-3">
@@ -147,12 +162,16 @@
     </main>
 
     <footer class="bg-gray-800 text-gray-400 text-xs text-center py-3 mt-auto border-t border-gray-700">
-        &copy; 2026 音声、画像読込でTODOリスト 開発チーム
+        &copy; 2026 音声、画像読込でTODOリスト 開発チーム <span id="footer-version" class="ml-1"></span>
     </footer>
 
+    <script src="config.js"></script>
     <script>
-        // ⚠️ ご自身のGASウェブアプリのURLをここに貼り付けてください
-        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyzW1U8curGYXjL4vPFi_NKo7N8w3srpDTWQIrwz9hoH2hPQDKP5ZXbP3cqtugp6ds3gg/exec";
+        // GASのURL・バージョンは config.js で管理
+        const GAS_WEB_APP_URL = (window.APP_CONFIG && window.APP_CONFIG.GAS_WEB_APP_URL) || "";
+        const APP_VERSION = (window.APP_CONFIG && window.APP_CONFIG.APP_VERSION) || "不明";
+        const APP_UPDATED = (window.APP_CONFIG && window.APP_CONFIG.APP_UPDATED) || "";
+        if (!GAS_WEB_APP_URL) alert("config.js が読み込めません（GAS_WEB_APP_URL 未設定）");
 
         let currentUser = null;
         let authMode = "login"; 
@@ -166,7 +185,68 @@
                 showApp();
             }
             initVoiceRecognition();
+            renderModelOptions();
+            renderVersionInfo();
+            loadServerVersion();
         };
+
+        // Geminiモデル選択
+        const GEMINI_MODEL_OPTIONS = [
+            { id: "auto",              label: "自動モード（汎用の最新）" },
+            { id: "gemini-4-hydrogen", label: "4 Hydrogen（日々の暮らしをサポート）" },
+            { id: "gemini-4-neon",     label: "4 Neon（Deeper analysis）" },
+            { id: "gemini-4-carbon",   label: "4 Carbon（Code & complex work）" },
+            { id: "gemini-4-argon",    label: "4 Argon" },
+            { id: "gemini-3.8-flash",  label: "3.8 Flash" },
+            { id: "gemini-3.5-flash",  label: "3.5 Flash" }
+        ];
+        function getSelectedModel() {
+            const m = localStorage.getItem("gemini_model");
+            return GEMINI_MODEL_OPTIONS.some(o => o.id === m) ? m : "auto";
+        }
+        function modelLabel(id) {
+            const o = GEMINI_MODEL_OPTIONS.find(o => o.id === id);
+            return o ? o.label : id;
+        }
+        function renderModelOptions() {
+            const box = document.getElementById("model-options");
+            if (!box) return;
+            const cur = getSelectedModel();
+            box.innerHTML = GEMINI_MODEL_OPTIONS.map(o => `
+                <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-indigo-50 ${o.id === cur ? 'bg-indigo-50' : ''}">
+                    <span class="text-sm text-gray-800">${o.label}</span>
+                    <input type="radio" name="gemini-model" value="${o.id}" ${o.id === cur ? 'checked' : ''} onchange="selectModel('${o.id}')" class="w-5 h-5 accent-indigo-600">
+                </label>`).join("");
+        }
+        function selectModel(id) {
+            localStorage.setItem("gemini_model", id);
+            renderModelOptions();
+            renderVersionInfo();
+        }
+
+        // バージョン情報
+        function renderVersionInfo() {
+            document.getElementById("ver-app").innerText = "v" + APP_VERSION + (APP_UPDATED ? `（${APP_UPDATED}）` : "");
+            document.getElementById("footer-version").innerText = "v" + APP_VERSION;
+            document.getElementById("ver-model").innerText = modelLabel(getSelectedModel());
+        }
+        async function loadServerVersion() {
+            const el = document.getElementById("ver-gas");
+            try {
+                const res = await fetch(`${GAS_WEB_APP_URL}?action=getVersion`);
+                const data = await res.json();
+                el.innerText = data.success ? "v" + data.version + (data.updated ? `（${data.updated}）` : "") : "旧バージョン（要デプロイ更新）";
+            } catch (e) { el.innerText = "取得できません"; }
+        }
+        function showUsedModel(data) {
+            if (!data || !data.usedModel) return "";
+            const el = document.getElementById("model-last-used");
+            el.innerText = "前回使用したモデル: " + modelLabel(data.usedModel);
+            el.classList.remove("hidden");
+            const sel = getSelectedModel();
+            if (data.fallback && sel !== "auto") return `\n\n※「${modelLabel(sel)}」が使えなかったため「${modelLabel(data.usedModel)}」で処理しました。`;
+            return "";
+        }
 
         // 音声認識
         function initVoiceRecognition() {
@@ -205,9 +285,10 @@
         async function sendVoiceTextToAI(text) {
             document.getElementById("voice-preview-box").innerText = "⏳ AIが要約登録中...\n「" + text + "」";
             try {
-                const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "parseVoiceTask", email: currentUser.email, text: text }) });
+                const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "parseVoiceTask", email: currentUser.email, text: text, model: getSelectedModel() }) });
                 const data = await res.json();
-                if (data.success) { alert(`🎉 音声登録完了！\n\n【タスク名】: ${data.title}\n【詳細】: ${data.description || 'なし'}`); loadTodos(); }
+                if (data.success) { const note = showUsedModel(data); alert(`🎉 音声登録完了！\n\n【タスク名】: ${data.title}\n【詳細】: ${data.description || 'なし'}` + note); loadTodos(); }
+                else { alert("AI処理に失敗しました" + (data.message ? "\n" + data.message : "")); }
             } catch (e) { alert("通信エラー"); }
             document.getElementById("voice-preview-box").classList.add("hidden");
         }
@@ -341,10 +422,10 @@
             const reader = new FileReader();
             reader.onload = async function(e) {
                 try {
-                    const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "uploadScreenshot", email: currentUser.email, image: e.target.result }) });
+                    const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "uploadScreenshot", email: currentUser.email, image: e.target.result, model: getSelectedModel() }) });
                     const data = await res.json();
-                    if (data.success) { alert("🎉 抽出成功！\n\n" + data.tasks.join("\n")); fileInput.value = ""; loadTodos(); }
-                    else { alert("解析失敗"); }
+                    if (data.success) { const note = showUsedModel(data); alert("🎉 抽出成功！\n\n" + data.tasks.join("\n") + note); fileInput.value = ""; loadTodos(); }
+                    else { alert("解析失敗" + (data.message ? "\n" + data.message : "")); }
                 } catch (err) { alert("通信エラー"); } finally { btn.disabled = false; btn.innerHTML = orig; }
             };
             reader.readAsDataURL(fileInput.files[0]);
