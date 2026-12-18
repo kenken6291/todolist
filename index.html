@@ -56,8 +56,46 @@
                 <div class="text-center text-sm pt-2">
                     <button id="auth-toggle-link" onclick="toggleAuthMode()" class="text-indigo-600 hover:underline">新規会員登録はこちら</button>
                 </div>
-                <div id="forgot-password-link" class="text-center text-sm">
-                    <button onclick="requestPasswordReset()" class="text-gray-500 hover:underline">パスワードをお忘れの方はこちら</button>
+                <div id="forgot-password-link" class="text-center text-sm space-y-1">
+                    <div><button onclick="requestPasswordReset()" class="text-gray-500 hover:underline">パスワードをお忘れの方はこちら</button></div>
+                    <div><button onclick="openPwChange()" class="text-gray-500 hover:underline">パスワードを変更する</button></div>
+                </div>
+            </div>
+            <p id="login-version" class="mt-6 pt-3 border-t text-center text-xs text-gray-400">バージョン確認中...</p>
+        </div>
+
+        <!-- ログイン画面からのパスワード変更 -->
+        <div id="pwchange-section" class="hidden bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-bold text-center text-gray-800 mb-6">パスワード変更</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label>
+                    <input type="email" id="pwc-email" class="w-full border border-gray-300 p-2.5 rounded focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">現在のパスワード（仮パスワード可）</label>
+                    <div class="relative w-full">
+                        <input type="password" id="pwc-current" class="w-full border border-gray-300 p-2.5 pr-14 rounded focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <button type="button" onclick="toggleNewPasswordVisibility('pwc-current', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none z-10">表示</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">新しいパスワード（6文字以上）</label>
+                    <div class="relative w-full">
+                        <input type="password" id="pwc-new" class="w-full border border-gray-300 p-2.5 pr-14 rounded focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <button type="button" onclick="toggleNewPasswordVisibility('pwc-new', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none z-10">表示</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">新しいパスワード（確認用）</label>
+                    <div class="relative w-full">
+                        <input type="password" id="pwc-confirm" class="w-full border border-gray-300 p-2.5 pr-14 rounded focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <button type="button" onclick="toggleNewPasswordVisibility('pwc-confirm', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none z-10">表示</button>
+                    </div>
+                </div>
+                <button onclick="submitPwChange()" id="pwc-submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium p-2.5 rounded transition shadow">パスワードを変更する</button>
+                <div class="text-center text-sm pt-2">
+                    <button onclick="closePwChange()" class="text-indigo-600 hover:underline">ログイン画面に戻る</button>
                 </div>
             </div>
         </div>
@@ -141,7 +179,14 @@
                     <h3 class="font-bold text-gray-800 border-b pb-2">🔒 パスワードを変更する</h3>
                     <div class="space-y-3">
                         <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">新しいパスワード</label>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">現在のパスワード（仮パスワード可）</label>
+                            <div class="relative w-full">
+                                <input type="password" id="current-password-input" class="w-full border border-gray-300 p-2 pr-14 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <button type="button" onclick="toggleNewPasswordVisibility('current-password-input', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none z-10">表示</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">新しいパスワード（6文字以上）</label>
                             <div class="relative w-full">
                                 <input type="password" id="new-password-input" class="w-full border border-gray-300 p-2 pr-14 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <button type="button" onclick="toggleNewPasswordVisibility('new-password-input', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none z-10">表示</button>
@@ -228,7 +273,14 @@
         function renderVersionInfo() {
             document.getElementById("ver-app").innerText = "v" + APP_VERSION + (APP_UPDATED ? `（${APP_UPDATED}）` : "");
             document.getElementById("footer-version").innerText = "v" + APP_VERSION;
+            renderLoginVersion();
             document.getElementById("ver-model").innerText = modelLabel(getSelectedModel());
+        }
+        let serverVersionText = "確認中...";
+        function renderLoginVersion() {
+            const el = document.getElementById("login-version");
+            if (!el) return;
+            el.innerText = `アプリ v${APP_VERSION}${APP_UPDATED ? `（${APP_UPDATED}）` : ""}　／　サーバー ${serverVersionText}`;
         }
         async function loadServerVersion() {
             const el = document.getElementById("ver-gas");
@@ -236,7 +288,9 @@
                 const res = await fetch(`${GAS_WEB_APP_URL}?action=getVersion`);
                 const data = await res.json();
                 el.innerText = data.success ? "v" + data.version + (data.updated ? `（${data.updated}）` : "") : "旧バージョン（要デプロイ更新）";
-            } catch (e) { el.innerText = "取得できません"; }
+                serverVersionText = data.success ? "v" + data.version : "旧バージョン";
+                renderLoginVersion();
+            } catch (e) { el.innerText = "取得できません"; serverVersionText = "取得できません"; renderLoginVersion(); }
         }
         function showUsedModel(data) {
             if (!data || !data.usedModel) return "";
@@ -304,7 +358,7 @@
             if (p.type === "password") { p.type = "text"; btn.innerText = "非表示"; } else { p.type = "password"; btn.innerText = "表示"; }
         }
         function resetNewPasswordVisibility() {
-            ["new-password-input", "new-password-confirm"].forEach(id => {
+            ["current-password-input", "new-password-input", "new-password-confirm", "pwc-current", "pwc-new", "pwc-confirm"].forEach(id => {
                 const input = document.getElementById(id);
                 input.type = "password";
                 const btn = input.parentElement.querySelector("button");
@@ -348,10 +402,57 @@
                 const data = await res.json();
                 if (!data.success) return alert(data.message);
                 if (authMode === "register") { alert(data.message); toggleAuthMode(); }
-                else { currentUser = data.user; localStorage.setItem("community_user", JSON.stringify(currentUser)); showApp(); }
+                else { lastLoginPassword = password; currentUser = data.user; localStorage.setItem("community_user", JSON.stringify(currentUser)); showApp(); }
             } catch (err) { alert("通信エラー"); }
         }
         let firstLoginLocked = false;
+        let lastLoginPassword = ""; // 保存はせず、画面を開いている間だけ保持
+
+        // パスワードの入力チェック（共通）
+        function validateNewPassword(current, p1, p2) {
+            if (!current) return "現在のパスワードを入力してください。";
+            if (!p1) return "新しいパスワードを入力してください。";
+            if (p1.length < 6) return "新しいパスワードは6文字以上にしてください。";
+            if (p1 !== p2) return "新しいパスワード（確認用）が一致しません。";
+            if (p1 === current) return "現在と同じパスワードには変更できません。";
+            return "";
+        }
+
+        // ログイン画面からのパスワード変更
+        function openPwChange() {
+            document.getElementById("pwc-email").value = document.getElementById("auth-email").value.trim();
+            ["pwc-current", "pwc-new", "pwc-confirm"].forEach(id => document.getElementById(id).value = "");
+            resetNewPasswordVisibility();
+            document.getElementById("auth-section").classList.add("hidden");
+            document.getElementById("pwchange-section").classList.remove("hidden");
+        }
+        function closePwChange() {
+            ["pwc-current", "pwc-new", "pwc-confirm"].forEach(id => document.getElementById(id).value = "");
+            resetNewPasswordVisibility();
+            document.getElementById("pwchange-section").classList.add("hidden");
+            document.getElementById("auth-section").classList.remove("hidden");
+        }
+        async function submitPwChange() {
+            const email = document.getElementById("pwc-email").value.trim();
+            const current = document.getElementById("pwc-current").value;
+            const p1 = document.getElementById("pwc-new").value;
+            const p2 = document.getElementById("pwc-confirm").value;
+            if (!email) return alert("メールアドレスを入力してください。");
+            const err = validateNewPassword(current, p1, p2);
+            if (err) return alert(err);
+            const btn = document.getElementById("pwc-submit-btn");
+            btn.disabled = true; btn.innerText = "変更中...";
+            try {
+                const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "changePassword", email: email, currentPassword: current, newPassword: p1 }) });
+                const data = await res.json();
+                if (!data.success) return alert(data.message || "変更できませんでした。");
+                alert("🔑 パスワードを変更しました。\n新しいパスワードでログインしてください。");
+                document.getElementById("auth-email").value = email;
+                document.getElementById("auth-password").value = "";
+                closePwChange();
+            } catch (e) { alert("通信エラー"); }
+            finally { btn.disabled = false; btn.innerText = "パスワードを変更する"; }
+        }
 
         function showApp() {
             document.getElementById("auth-section").classList.add("hidden");
@@ -360,12 +461,13 @@
             firstLoginLocked = (currentUser.isFirstLogin === true || currentUser.isFirstLogin === "TRUE");
             if (firstLoginLocked) {
                 switchTab('settings');
+                if (lastLoginPassword) document.getElementById("current-password-input").value = lastLoginPassword;
                 alert("仮パスワードでログインしています。\n続けるには新しいパスワードを設定してください。");
             } else {
                 loadTodos(); loadEvents();
             }
         }
-        function handleLogout() { localStorage.removeItem("community_user"); currentUser = null; firstLoginLocked = false; document.getElementById("app-section").classList.add("hidden"); document.getElementById("auth-section").classList.remove("hidden"); }
+        function handleLogout() { localStorage.removeItem("community_user"); currentUser = null; firstLoginLocked = false; lastLoginPassword = ""; document.getElementById("current-password-input").value = ""; document.getElementById("app-section").classList.add("hidden"); document.getElementById("auth-section").classList.remove("hidden"); }
 
         function switchTab(tab) {
             if (firstLoginLocked && tab !== 'settings') return;
@@ -461,15 +563,19 @@
 
         // パスワード変更
         async function changePassword() {
+            const current = document.getElementById("current-password-input").value;
             const p1 = document.getElementById("new-password-input").value;
             const p2 = document.getElementById("new-password-confirm").value;
-            if (!p1) return alert("パスワードを入力してください。");
-            if (p1 !== p2) return alert("パスワードが一致しません。");
+            const err = validateNewPassword(current, p1, p2);
+            if (err) return alert(err);
             try {
-                const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "changePassword", email: currentUser.email, newPassword: p1 }) });
+                const res = await fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "changePassword", email: currentUser.email, currentPassword: current, newPassword: p1 }) });
                 const data = await res.json();
+                if (!data.success) return alert(data.message || "変更できませんでした。");
                 if (data.success) {
                     alert("🔑 パスワードを変更しました。");
+                    lastLoginPassword = "";
+                    document.getElementById("current-password-input").value = "";
                     document.getElementById("new-password-input").value = "";
                     document.getElementById("new-password-confirm").value = "";
                     resetNewPasswordVisibility();

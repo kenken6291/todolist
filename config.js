@@ -4,9 +4,9 @@
 // ==========================================
 window.APP_CONFIG = {
   // GASウェブアプリのURL
-  GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyzW1U8curGYXjL4vPFi_NKo7N8w3srpDTWQIrwz9hoH2hPQDKP5ZXbP3cqtugp6ds3gg/exec",
+  GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyTRIeSl3Pz0oI46GSmJipiy6nBW-4JGegn-hC-Dqbws8eNxh_ixlIGuwTswiPkd247/exec",
 
   // アプリのバージョン（更新したら上げる）
-  APP_VERSION: "2.0.0",
-  APP_UPDATED: "2026-11-20"
+  APP_VERSION: "2.1.0",
+  APP_UPDATED: "2026-12-19"
 };
