@@ -3,10 +3,14 @@
 // （未設定の場合は、このGASが紐づいているスプレッドシートを使う）
 function getSpreadsheet_() {
   const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
-  if (id && id.trim()) return SpreadsheetApp.openById(id.trim());
-  const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
-  throw new Error("スクリプトプロパティ SPREADSHEET_ID が設定されていません。");
+  const ss = (id && id.trim()) ? SpreadsheetApp.openById(id.trim()) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("スクリプトプロパティ SPREADSHEET_ID が設定されていません。");
+  // 必要なシートがそろっているか確認（IDの指定ミスを分かりやすく知らせる）
+  const missing = [SHEET_USERS, SHEET_EVENTS, SHEET_TODOS, SHEET_PARTICIPANTS].filter(n => !ss.getSheetByName(n));
+  if (missing.length) {
+    throw new Error(`スプレッドシート「${ss.getName()}」にシート ${missing.join("・")} がありません。スクリプトプロパティ SPREADSHEET_ID が正しいか確認してください。`);
+  }
+  return ss;
 }
 const SHEET_USERS = "users";
 const SHEET_EVENTS = "events";
@@ -26,12 +30,12 @@ function jsonResponse(data) {
 // GETリクエスト（掲示板イベント一覧および参加者情報の取得）
 function doGet(e) {
   const action = e.parameter.action;
-  const sheet = getSpreadsheet_();
-  
+
   try {
     if (action === "getVersion") {
       return jsonResponse({ success: true, version: GAS_VERSION, updated: GAS_UPDATED, models: GEMINI_ALLOWED_MODELS });
     }
+    const sheet = getSpreadsheet_();
     if (action === "getEvents") {
       // イベント一覧の取得
       const eventRows = sheet.getSheetByName(SHEET_EVENTS).getDataRange().getValues();
@@ -414,7 +418,6 @@ const GEMINI_ALLOWED_MODELS = [
   "gemini-4-hydrogen",
   "gemini-4-neon",
   "gemini-4-carbon",
-  "gemini-4-argon",
   "gemini-3.8-flash",
   "gemini-3.5-flash"
 ];
