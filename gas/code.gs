@@ -5,11 +5,7 @@ function getSpreadsheet_() {
   const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
   const ss = (id && id.trim()) ? SpreadsheetApp.openById(id.trim()) : SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error("スクリプトプロパティ SPREADSHEET_ID が設定されていません。");
-  // 必要なシートがそろっているか確認（IDの指定ミスを分かりやすく知らせる）
-  const missing = [SHEET_USERS, SHEET_EVENTS, SHEET_TODOS, SHEET_PARTICIPANTS].filter(n => !ss.getSheetByName(n));
-  if (missing.length) {
-    throw new Error(`スプレッドシート「${ss.getName()}」にシート ${missing.join("・")} がありません。スクリプトプロパティ SPREADSHEET_ID が正しいか確認してください。`);
-  }
+  ensureSheets_(ss);
   return ss;
 }
 const SHEET_USERS = "users";
@@ -20,6 +16,24 @@ const SHEET_PARTICIPANTS = "event_participants";
 // サーバー（GAS）のバージョン（更新したら上げる）
 const GAS_VERSION = "2.1.0";
 const GAS_UPDATED = "2026-12-19";
+
+// 必要なシートが無ければ見出し付きで自動作成する
+const SHEET_HEADERS = {
+  users:              ["email", "nickname", "sns", "password", "isAdmin", "isFirstLogin"],
+  events:             ["id", "title", "description", "sns_link", "email", "created_at"],
+  todos:              ["id", "email", "task", "status", "created_at"],
+  event_participants: ["event_id", "email", "nickname", "sns"]
+};
+function ensureSheets_(ss) {
+  Object.keys(SHEET_HEADERS).forEach(name => {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(SHEET_HEADERS[name]);
+      sh.setFrozenRows(1);
+    }
+  });
+}
 
 // CORS対応の共通JSONレスポンス出力関数
 function jsonResponse(data) {
