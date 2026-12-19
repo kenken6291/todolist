@@ -4,7 +4,7 @@
 // ==========================================
 window.APP_CONFIG = {
   // GASウェブアプリのURL
-  GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyTRIeSl3Pz0oI46GSmJipiy6nBW-4JGegn-hC-Dqbws8eNxh_ixlIGuwTswiPkd247/exec",
+  GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzl-5q6tn7__OZ4kYoyM2TEmndG-sFpsumsyMZ_YzgFz0O8vbI5fQH8CcZqE-fcjPLN/exec",
 
   // アプリのバージョン（更新したら上げる）
   APP_VERSION: "2.1.0",

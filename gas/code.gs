@@ -14,7 +14,7 @@ const SHEET_TODOS = "todos";
 const SHEET_PARTICIPANTS = "event_participants"; 
 
 // サーバー（GAS）のバージョン（更新したら上げる）
-const GAS_VERSION = "2.1.0";
+const GAS_VERSION = "2.1.1";
 const GAS_UPDATED = "2026-12-19";
 
 // 必要なシートが無ければ見出し付きで自動作成する
